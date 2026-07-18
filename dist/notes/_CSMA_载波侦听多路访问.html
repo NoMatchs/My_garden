@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>_CSMA_载波侦听多路访问 · 数字花园</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,"PingFang SC",sans-serif;background:#faf9f7;color:#2c2c2c;padding:40px 20px;line-height:1.7;display:flex;justify-content:center;align-items:flex-start}.detail-container{max-width:720px;width:100%;background:#fff;border-radius:24px;padding:40px 48px;box-shadow:0 4px 20px rgba(0,0,0,.03);border:1px solid #f0ede8}.back-link{display:inline-block;margin-bottom:24px;color:#b0a094;text-decoration:none;font-size:14px}.back-link:hover{color:#5a4a3a}.detail-container h1{font-size:30px;font-weight:700;margin-bottom:12px}.detail-container .meta{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:28px;color:#8a7a6a;font-size:14px;border-bottom:1px solid #f0ede8;padding-bottom:18px}.detail-container .meta .tag{background:#f0ede8;padding:2px 14px;border-radius:30px;font-size:13px;color:#5a4a3a}.detail-container .content{font-size:16px;line-height:1.85;color:#2c2c2c}.detail-container .content h2{font-size:24px;margin:28px 0 12px}.detail-container .content h3{font-size:20px;margin:24px 0 10px}.detail-container .content p{margin:0 0 18px}.detail-container .content ul,.detail-container .content ol{padding-left:24px;margin:0 0 18px}.detail-container .content blockquote{border-left:4px solid #d6cdc4;padding-left:20px;color:#6a5e52;margin:0 0 18px}.detail-container .content code{background:#f4f1ed;padding:2px 8px;border-radius:6px;font-size:14px}.detail-container .content pre{background:#f4f1ed;padding:16px 20px;border-radius:12px;overflow-x:auto;font-size:14px;margin:0 0 18px}.detail-container .content img{max-width:100%;border-radius:12px;margin:10px 0 18px}@media(max-width:600px){.detail-container{padding:24px 20px}.detail-container h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="detail-container">
+    <a href="/" class="back-link">← 返回花园</a>
+    <h1>_CSMA_载波侦听多路访问</h1>
+    <div class="meta"><span>📅 2026-07-18</span><span class="tag">#未分类</span></div>
+    <div class="content"><h1 id="计算机网络--载波侦听多路访问（csma）">计算机网络 — 载波侦听多路访问（CSMA）</h1>
+<h2 id="一、概述">一、概述</h2>
+<p><strong>载波侦听多路访问（Carrier Sense Multiple Access，CSMA）</strong> 是一种广泛应用于<strong>数据链路层</strong>的介质访问控制（MAC）协议，用于解决多个节点共享同一传输介质时的信道争用问题。其核心思想是&quot;<strong>先听后发</strong>&quot;：节点在发送数据前先侦听信道状态，若信道空闲则发送，若信道忙则等待或退避。</p>
+<blockquote>
+<p>CSMA是ALOHA协议的改进版，从&quot;想发就发&quot;升级为&quot;先听后发&quot;，显著提升了信道利用率。</p>
+</blockquote>
+<hr>
+<h2 id="二、背景：从aloha到csma">二、背景：从ALOHA到CSMA</h2>
+<h3 id="21-aloha协议（先驱者）">2.1 ALOHA协议（先驱者）</h3>
+<pre><code>┌─────────────────────────────────────────────┐
+│  纯ALOHA：任何节点随时发送                   │
+│  时隙ALOHA：只能在时隙开始时发送             │
+│                                              │
+│  问题：冲突严重，信道利用率极低                │
+│  纯ALOHA最大利用率 ≈ 18.4%                  │
+│  时隙ALOHA最大利用率 ≈ 36.8%                │
+└─────────────────────────────────────────────┘
+</code></pre>
+<h3 id="22-csma的改进">2.2 CSMA的改进</h3>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>策略</th>
+<th>利用率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>纯ALOHA</td>
+<td>随时发送</td>
+<td>~18%</td>
+</tr>
+<tr>
+<td>时隙ALOHA</td>
+<td>时隙开始时发送</td>
+<td>~37%</td>
+</tr>
+<tr>
+<td><strong>1-坚持CSMA</strong></td>
+<td>侦听到空闲立即发</td>
+<td>~53%</td>
+</tr>
+<tr>
+<td><strong>非坚持CSMA</strong></td>
+<td>侦听到忙则等待随机时间</td>
+<td>~50%</td>
+</tr>
+<tr>
+<td><strong>p-坚持CSMA</strong></td>
+<td>以概率p发送</td>
+<td>介于两者之间</td>
+</tr>
+<tr>
+<td><strong>CSMA/CD</strong></td>
+<td>边发边听，冲突停止</td>
+<td>~90%+（以太网）</td>
+</tr>
+<tr>
+<td><strong>CSMA/CA</strong></td>
+<td>避免冲突（无线）</td>
+<td>WiFi</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="三、csma基本类型">三、CSMA基本类型</h2>
+<h3 id="31-1-坚持csma（1-persistent-csma）">3.1 1-坚持CSMA（1-persistent CSMA）</h3>
+<p><strong>策略</strong>：</p>
+<ol>
+<li>侦听信道，若<strong>空闲</strong> → <strong>立即发送</strong>（概率1，故称1-坚持）</li>
+<li>若<strong>忙</strong> → <strong>持续侦听</strong>，直到信道空闲后立即发送</li>
+<li>若发生冲突 → 等待随机时间后重新开始</li>
+</ol>
+<pre><code>时间线：
+────┬────┬────┬────┬────┬────┬────┬────┬────→
+    │侦听│侦听│侦听│ 忙 │ 忙 │侦听│发送│    │
+    └────┴────┴────┴────┴────┴────┘    │    │
+                                        │冲突│
+                                        └────┘
+                                              退避重试
+</code></pre>
+<p><strong>优点</strong>：信道一旦空闲就能立即利用，延迟小<br><strong>缺点</strong>：多个节点同时侦听到空闲 → <strong>冲突概率高</strong></p>
+<hr>
+<h3 id="32-非坚持csma（non-persistent-csma）">3.2 非坚持CSMA（Non-persistent CSMA）</h3>
+<p><strong>策略</strong>：</p>
+<ol>
+<li>侦听信道，若<strong>空闲</strong> → <strong>立即发送</strong></li>
+<li>若<strong>忙</strong> → <strong>不再持续侦听</strong>，等待一个<strong>随机时间</strong>后重新开始侦听</li>
+<li>若发生冲突 → 等待随机时间后重新开始</li>
+</ol>
+<pre><code>时间线：
+────┬────┬────┬────┬────┬────┬────┬────┬────→
+    │侦听│    │等待│等待│侦听│发送│    │    │
+    └────┘    └────┴────┘    │    │    │    │
+              ↑ 随机退避      │冲突│    │    │
+                              └────┘    │    │
+                                        退避重试
+</code></pre>
+<p><strong>优点</strong>：减少了多个节点同时抢占信道的冲突<br><strong>缺点</strong>：信道可能已空闲但节点仍在等待，<strong>信道利用率降低</strong></p>
+<hr>
+<h3 id="33-p-坚持csma（p-persistent-csma）">3.3 p-坚持CSMA（p-persistent CSMA）</h3>
+<p><strong>策略</strong>（适用于<strong>时隙信道</strong>）：</p>
+<ol>
+<li>侦听信道，若<strong>忙</strong> → 持续侦听直到下一个时隙</li>
+<li>若<strong>空闲</strong> → 以概率 <strong>p</strong> 发送，以概率 <strong>(1-p)</strong> 推迟到下一个时隙</li>
+<li>若下一个时隙仍空闲 → 重复步骤2</li>
+<li>若发生冲突 → 等待随机时间后重新开始</li>
+</ol>
+<pre><code>时间线（时隙化）：
+┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐
+│侦听 │ 忙  │侦听 │ p=0.5│     │发送 │     │     │
+│     │     │空闲 │随机数│     │     │     │     │
+└─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘
+</code></pre>
+<p><strong>优点</strong>：平衡了1-坚持和非坚持的优缺点<br><strong>缺点</strong>：p值的选择影响性能，需要合理调参</p>
+<hr>
+<h2 id="四、csmacd：带冲突检测的csma">四、CSMA/CD：带冲突检测的CSMA</h2>
+<h3 id="41-概述">4.1 概述</h3>
+<p><strong>CSMA/CD（Carrier Sense Multiple Access with Collision Detection）</strong> 是以太网（Ethernet）的核心协议，在CSMA基础上增加了<strong>冲突检测</strong>机制：</p>
+<blockquote>
+<p><strong>&quot;先听后发，边发边听，冲突停发，随机重发&quot;</strong></p>
+</blockquote>
+<h3 id="42-工作流程">4.2 工作流程</h3>
+<pre><code>┌─────────────────────────────────────────────────────────┐
+│  1. 载波侦听（Carrier Sense）                            │
+│     发送前侦听信道，若忙则等待                            │
+│                                                          │
+│  2. 发送数据（Transmit）                                 │
+│     信道空闲则开始发送                                    │
+│                                                          │
+│  3. 冲突检测（Collision Detection）                      │
+│     发送过程中持续检测信道                                  │
+│     若检测到电压异常（冲突）→ 立即停止发送                 │
+│                                                          │
+│  4. 发送干扰信号（Jam Signal）                           │
+│     发送32~48位干扰码，确保所有节点都检测到冲突            │
+│                                                          │
+│  5. 二进制指数退避（Binary Exponential Backoff）         │
+│     等待随机时间后重试，重试次数越多等待时间越长            │
+│                                                          │
+│  6. 重试限制                                             │
+│     最多重试16次，超过则放弃并上报错误                    │
+└─────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="43-冲突检测原理">4.3 冲突检测原理</h3>
+<pre><code>         节点A                          节点B
+           │                              │
+           │  t=0: A开始发送              │
+           │═══════════════→              │
+           │         信号传播              │
+           │                              │
+           │              t=τ: B侦听到信道│
+           │              但信号未到，认为│
+           │              空闲，也开始发送│
+           │              ←═══════════════│
+           │                              │
+           │      t=2τ: 冲突信号到达A和B  │
+           │      双方检测到冲突            │
+           │←═════════════════════════════→│
+</code></pre>
+<p><strong>关键参数</strong>：</p>
+<ul>
+<li><strong>传播时延 τ</strong>：信号在信道上端到端的传播时间</li>
+<li><strong>争用期（Contention Period）</strong>：$2τ$，即往返传播时延</li>
+<li>若发送时间 &lt; $2τ$，则可能在发送完成后才检测到冲突</li>
+</ul>
+<h3 id="44-二进制指数退避算法">4.4 二进制指数退避算法</h3>
+<pre><code>第 n 次冲突后：
+  退避时间 = random(0, 2^n - 1) × 时隙时间
+
+  n=1: 随机选 [0, 1] × 时隙
+  n=2: 随机选 [0, 1, 2, 3] × 时隙
+  n=3: 随机选 [0, ..., 7] × 时隙
+  ...
+  n=10: 随机选 [0, ..., 1023] × 时隙（上限）
+  n&gt;10: 窗口不再扩大，固定为 [0, 1023]
+  n=16: 放弃发送，上报错误
+</code></pre>
+<p><strong>时隙时间</strong> = $2τ$ = 512位时（10Mbps以太网为51.2μs）</p>
+<h3 id="45-以太网帧结构与最小帧长">4.5 以太网帧结构与最小帧长</h3>
+<pre><code>┌────────┬────────┬────────┬────────┬────────┬────────┬────────┐
+│ 前导码  │ 目的MAC │ 源MAC  │  类型   │  数据   │  填充   │  FCS   │
+│ 8字节  │ 6字节  │ 6字节  │ 2字节  │46-1500B│  可变  │ 4字节  │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+                                ↑
+                          最小帧长 = 64字节
+                          = 6+6+2+46+4 = 64字节（不含前导码）
+</code></pre>
+<p><strong>为什么最小帧长是64字节？</strong></p>
+<pre><code>为确保发送方在帧发送完毕前能检测到冲突：
+
+  发送时延 ≥ 往返传播时延
+
+  最小帧长 / 带宽 ≥ 2τ
+
+  64字节 × 8 bit/字节 / 10Mbps = 51.2μs ≥ 2τ
+
+  因此：τ ≤ 25.6μs → 最大电缆长度约2500米
+</code></pre>
+<blockquote>
+<p>若帧太短，发送方可能在冲突信号返回前已完成发送，无法检测到冲突。</p>
+</blockquote>
+<h3 id="46-以太网速率与参数">4.6 以太网速率与参数</h3>
+<table>
+<thead>
+<tr>
+<th>标准</th>
+<th>速率</th>
+<th>介质</th>
+<th>最大段长</th>
+<th>时隙时间</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10BASE5</td>
+<td>10Mbps</td>
+<td>粗同轴电缆</td>
+<td>500m</td>
+<td>51.2μs</td>
+</tr>
+<tr>
+<td>10BASE2</td>
+<td>10Mbps</td>
+<td>细同轴电缆</td>
+<td>185m</td>
+<td>51.2μs</td>
+</tr>
+<tr>
+<td>10BASE-T</td>
+<td>10Mbps</td>
+<td>双绞线</td>
+<td>100m</td>
+<td>51.2μs</td>
+</tr>
+<tr>
+<td>100BASE-TX</td>
+<td>100Mbps</td>
+<td>双绞线</td>
+<td>100m</td>
+<td>5.12μs</td>
+</tr>
+<tr>
+<td>1000BASE-T</td>
+<td>1Gbps</td>
+<td>双绞线</td>
+<td>100m</td>
+<td>4.096μs</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="五、csmaca：带冲突避免的csma">五、CSMA/CA：带冲突避免的CSMA</h2>
+<h3 id="51-为什么无线不用csmacd？">5.1 为什么无线不用CSMA/CD？</h3>
+<pre><code>┌─────────────────────────────────────────────────────────┐
+│  无线信道的特殊性：                                       │
+│                                                          │
+│  1. 信号衰减严重 → 无法可靠检测冲突                      │
+│     发送方信号强度远大于接收信号，难以区分冲突            │
+│                                                          │
+│  2. 隐藏终端问题（Hidden Terminal Problem）              │
+│     A和C都在B的覆盖范围，但A和C互相听不到               │
+│     A和C同时向B发送 → 在B处冲突，但A和C检测不到        │
+│                                                          │
+│  3. 暴露终端问题（Exposed Terminal Problem）             │
+│     B向A发送时，C听到信道忙                               │
+│     但C向D发送不会干扰B→A，C被不必要地阻止              │
+│                                                          │
+│  → 结论：无线信道无法有效实现&quot;边发边听&quot;                  │
+│  → 解决方案：CSMA/CA（冲突避免而非检测）                  │
+└─────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="52-csmaca核心机制">5.2 CSMA/CA核心机制</h3>
+<p><strong>&quot;先听后发，等待ACK，无ACK则重发&quot;</strong></p>
+<pre><code>┌─────────────────────────────────────────────────────────┐
+│  1. 载波侦听（Carrier Sense）                            │
+│     物理载波侦听：检测信道能量                            │
+│     虚拟载波侦听：NAV（网络分配向量）计时器               │
+│                                                          │
+│  2. IFS间隔（InterFrame Space）                          │
+│     帧间间隔优先级：SIFS &lt; PIFS &lt; DIFS &lt; EIFS            │
+│     高优先级帧等待更短，低优先级等待更长                   │
+│                                                          │
+│  3. 随机退避（Random Backoff）                             │
+│     信道空闲后，还需等待随机退避时间                        │
+│     退避时间 = random(0, CW) × 时隙                      │
+│                                                          │
+│  4. 发送数据并等待ACK                                    │
+│     接收方正确接收后回复ACK                               │
+│     发送方未收到ACK → 认为冲突/丢失，重发                 │
+│                                                          │
+│  5. 冲突处理                                             │
+│     每次重传增大竞争窗口CW                                │
+│     CW_{new} = min(2×CW_{old} + 1, CW_{max})            │
+└─────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="53-ifs帧间间隔">5.3 IFS帧间间隔</h3>
+<pre><code>时间线（从上到下，优先级递减）：
+
+  ┌────────────────────────────────────────┐
+  │  SIFS（Short IFS）= 10μs（802.11b）    │
+  │  最高优先级：ACK、CTS、分片后的数据帧   │
+  ├────────────────────────────────────────┤
+  │  PIFS（PCF IFS）= SIFS + 1时隙         │
+  │  PCF轮询使用                            │
+  ├────────────────────────────────────────┤
+  │  DIFS（DCF IFS）= SIFS + 2时隙         │
+  │  普通数据帧使用（DCF默认）              │
+  ├────────────────────────────────────────┤
+  │  EIFS（Extended IFS）= 最长             │
+  │  接收错误后使用，给错误恢复留出时间     │
+  └────────────────────────────────────────┘
+</code></pre>
+<h3 id="54-rtscts机制（解决隐藏终端）">5.4 RTS/CTS机制（解决隐藏终端）</h3>
+<pre><code>     节点A              接入点AP              节点C（隐藏终端）
+       │                   │                      │
+       │  ① RTS ───────→  │                      │
+       │  &quot;我要发数据给AP&quot;  │                      │
+       │                   │  ② CTS ───────→     │
+       │  ③ CTS ←────────  │  &quot;A要发数据，大家等&quot;   │
+       │  &quot;可以发，其他人等&quot; │                      │
+       │                   │                      │
+       │  ④ DATA ───────→  │                      │
+       │  发送数据          │                      │
+       │                   │  ⑤ ACK ───────→      │
+       │  ⑥ ACK ←────────  │  &quot;数据收到&quot;           │
+       │  &quot;数据收到&quot;        │                      │
+</code></pre>
+<p><strong>RTS/CTS握手</strong>：</p>
+<ul>
+<li>RTS（Request To Send）：请求发送，携带预计占用时间</li>
+<li>CTS（Clear To Send）：允许发送，广播给所有节点</li>
+<li>NAV（Network Allocation Vector）：其他节点根据RTS/CTS设置虚拟载波侦听计时器</li>
+</ul>
+<p><strong>注意</strong>：RTS/CTS本身也有开销，通常只在数据帧较长时使用（默认&gt;2346字节）。</p>
+<h3 id="55-二进制指数退避（wifi版）">5.5 二进制指数退避（WiFi版）</h3>
+<pre><code>802.11 DCF退避：
+
+  初始竞争窗口：CW_min = 15（802.11b）
+  最大竞争窗口：CW_max = 1023
+
+  每次重传：CW = min(2×(CW+1)-1, CW_max)
+
+    第1次：CW = 15   → 随机选 [0, 15]
+    第2次：CW = 31   → 随机选 [0, 31]
+    第3次：CW = 63   → 随机选 [0, 63]
+    ...
+    第6次：CW = 1023 → 随机选 [0, 1023]
+    第7次起：CW保持1023
+</code></pre>
+<hr>
+<h2 id="六、csmacd-vs-csmaca-对比">六、CSMA/CD vs CSMA/CA 对比</h2>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>CSMA/CD（有线以太网）</th>
+<th>CSMA/CA（无线WiFi）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>冲突处理</strong></td>
+<td>检测冲突，立即停止</td>
+<td>避免冲突，等待ACK</td>
+</tr>
+<tr>
+<td><strong>侦听方式</strong></td>
+<td>物理载波侦听</td>
+<td>物理+虚拟载波侦听</td>
+</tr>
+<tr>
+<td><strong>退避时机</strong></td>
+<td>冲突发生后</td>
+<td>发送前（信道空闲后）</td>
+</tr>
+<tr>
+<td><strong>最小帧长</strong></td>
+<td>有（64字节）</td>
+<td>无（但有RTS/CTS）</td>
+</tr>
+<tr>
+<td><strong>ACK机制</strong></td>
+<td>无（链路层不确认）</td>
+<td>有（必须等待ACK）</td>
+</tr>
+<tr>
+<td><strong>隐藏终端</strong></td>
+<td>不存在</td>
+<td>存在，用RTS/CTS缓解</td>
+</tr>
+<tr>
+<td><strong>效率</strong></td>
+<td>高（~90%）</td>
+<td>较低（~50-70%）</td>
+</tr>
+<tr>
+<td><strong>实现复杂度</strong></td>
+<td>中等</td>
+<td>较高</td>
+</tr>
+<tr>
+<td><strong>典型标准</strong></td>
+<td>IEEE 802.3</td>
+<td>IEEE 802.11</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="七、现代演进">七、现代演进</h2>
+<h3 id="71-交换式以太网（switch-ethernet）">7.1 交换式以太网（Switch Ethernet）</h3>
+<pre><code>传统总线型以太网 → 交换机（Switch）
+
+┌─────────┐     ┌─────────┐     ┌─────────┐
+│  主机A  │────→│         │←────│  主机B  │
+└─────────┘     │ 交换机  │     └─────────┘
+┌─────────┐     │ (全双工)│     ┌─────────┐
+│  主机C  │────→│         │←────│  主机D  │
+└─────────┘     └─────────┘     └─────────┘
+
+全双工模式：每对端口独享带宽，无冲突
+→ CSMA/CD不再必要，现代交换机默认关闭
+</code></pre>
+<h3 id="72-wifi-67-的改进">7.2 WiFi 6/7 的改进</h3>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OFDMA</strong></td>
+<td>正交频分多址，将信道划分为多个子信道</td>
+</tr>
+<tr>
+<td><strong>MU-MIMO</strong></td>
+<td>多用户多输入多输出，同时服务多个终端</td>
+</tr>
+<tr>
+<td><strong>空间复用</strong></td>
+<td>利用定向天线减少同频干扰</td>
+</tr>
+<tr>
+<td><strong>目标唤醒时间（TWT）</strong></td>
+<td>调度终端休眠/唤醒，节能降干扰</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="八、总结">八、总结</h2>
+<p>CSMA协议家族是共享介质网络的核心访问控制机制：</p>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>核心口诀</th>
+<th>关键特征</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1-坚持CSMA</strong></td>
+<td>听到空闲立即发</td>
+<td>低延迟，高冲突</td>
+</tr>
+<tr>
+<td><strong>非坚持CSMA</strong></td>
+<td>听到空闲立即发，听到忙就等</td>
+<td>低冲突，低利用率</td>
+</tr>
+<tr>
+<td><strong>p-坚持CSMA</strong></td>
+<td>听到空闲以概率p发</td>
+<td>平衡方案</td>
+</tr>
+<tr>
+<td><strong>CSMA/CD</strong></td>
+<td>先听后发，边发边听，冲突停发</td>
+<td>以太网核心，效率极高</td>
+</tr>
+<tr>
+<td><strong>CSMA/CA</strong></td>
+<td>先听后发，等待ACK，无ACK重发</td>
+<td>WiFi核心，适应无线特性</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>核心要点</strong>：CSMA/CD通过<strong>检测冲突+快速退避</strong>实现高效有线通信；CSMA/CA通过<strong>避免冲突+ACK确认</strong>适应无线环境的特殊性。理解这两种机制，是掌握以太网和WiFi工作原理的关键。</p>
+</blockquote>
+<hr>
+<p><em>参考资料：谢希仁《计算机网络（第8版）》第3章、Tanenbaum《Computer Networks》、IEEE 802.3/802.11标准</em>
+![[Pasted image 20260527105636.png]]![[Pasted image 20260527110258.png]]</p>
+</div>
+    <footer style="margin-top:48px;border-top:1px solid #f0ede8;padding-top:18px;font-size:13px;color:#b0a8a0;text-align:center;">
+        ✦ 用 my-garden 构建 · 2026/7/18 13:16:33
+    </footer>
+</div>
+</body>
+</html>
